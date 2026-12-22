@@ -1,6 +1,6 @@
 // How Neutrinia works. Pure logic: no drawing, sound or words, so it can be tested on its own (test.mjs).
 export const BARS = ['carb', 'fat', 'protein', 'shield', 'water'];
-export const FOODS = { carb: ['rice', 'potato', 'roti'], fat: ['avocado', 'cashew'], protein: ['egg', 'fish', 'dhal'], shield: ['mango', 'gotukola', 'carrot', 'milk'], water: ['glass', 'thambili'] };
+export const FOODS = { carb: ['rice', 'potato', 'chickpeas'], fat: ['avocado', 'cashew'], protein: ['egg', 'fish', 'dhal'], shield: ['mango', 'gotukola', 'carrot', 'milk'], water: ['glass', 'thambili'] };
 export const LANE = 2.4, BOSS = 4;
 export const TUNE = {
   speed: 13, start: { carb: 60, fat: 42, protein: 45, shield: 40, water: 75 }, gain: { carb: 20, fat: 20, protein: 21, shield: 20, water: 26 },
@@ -100,13 +100,13 @@ export function step(r, dt) {
   if (r.y > 0 || r.vy > 0) { r.vy -= U.gravity * dt; r.y += r.vy * dt; if (r.y <= 0) { r.y = 0; r.vy = 0; say(r, 'land_feet'); } }
   // ---- what we run into
   for (const t of r.things) {
-    if (t.done) continue; const near = t.lane === null || Math.abs(t.lane * LANE - r.x) < 1.15, cross = t.s > s0 - .5 && t.s <= r.s + .5;
+    if (t.done) continue; if (r.s > t.s + (t.len || 0) + 1 && t.type !== 'food' && !t.past) { t.past = true; say(r, 'past', { what: t.type, s: t.s, clean: !t.hurt }); } const near = t.lane === null || Math.abs(t.lane * LANE - r.x) < 1.15, cross = t.s > s0 - .5 && t.s <= r.s + .5;
     if (t.type === 'food' && near && cross && r.y < 2.4) { t.done = true; g[t.kind] = Math.min(100, g[t.kind] + U.gain[t.kind]); if (t.kind === 'water') r.used.water++; say(r, 'eat', { food: t.food, kind: t.kind, first: !r.told[t.food], lane: t.lane }); r.told[t.food] = 1; }
     else if (t.type === 'rock' && near && cross && r.y < .9) { t.done = true; hurt(r, 'hit'); }
     else if (t.type === 'log' && cross && r.y < .55) { t.done = true; hurt(r, 'hit'); }
     else if (t.type === 'fizz' && near && cross && r.y < 1.1 && r.safe <= 0) { t.done = true; r.rush = 1.3; r.slump = 2.4; g.water = Math.max(5, g.water - 14); say(r, 'fizz'); }
     else if (t.type === 'river' && r.s > t.s && r.s < t.s + t.len && r.y <= .02) { t.done = true; hurt(r, 'fell'); }
-    else if (t.type === 'fog' && r.s > t.s && r.s < t.s + t.len) { if (g.shield > 0) { g.shield = Math.max(0, g.shield - U.germs * dt); r.used.shield += dt; } else { if (!t.warned) say(r, 'low', { bar: 'shield' }); t.warned = 1; hurt(r, 'germs'); } }
+    else if (t.type === 'fog' && r.s > t.s && r.s < t.s + t.len) { if (g.shield > 0) { g.shield = Math.max(0, g.shield - U.germs * dt); r.used.shield += dt; } else { if (!t.warned) say(r, 'low', { bar: 'shield' }); t.warned = t.hurt = 1; hurt(r, 'germs'); } }
   }
   r.things = r.things.filter(t => t.s + (t.len || 0) > r.s - 12);
   const all = BARS.every(k => inGreen(r, k)); if (all) r.green += dt;

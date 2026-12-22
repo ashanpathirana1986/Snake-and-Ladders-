@@ -6,14 +6,14 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // Every material curves the world away from the camera, so the road dips and winds.
 export function curved(m) { m.onBeforeCompile = s => { s.uniforms.bend = BEND; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 bend;').replace('#include <project_vertex>', THREE.ShaderChunk.project_vertex.replace('gl_Position', 'float bz=mvPosition.z*mvPosition.z;mvPosition.y-=bz*bend.y;mvPosition.x+=bz*bend.x;\ngl_Position')); }; return m; }
 export const lam = o => curved(new THREE.MeshLambertMaterial(o)); export const flat = o => curved(new THREE.MeshBasicMaterial(o));
-const PAINT = lam({ vertexColors: true });
-function piece(g, color, m) { g = g.index ? g.toNonIndexed() : g; if (m) g.applyMatrix4(m); const n = g.attributes.position.count, c = new Float32Array(n * 3), k = new THREE.Color(color); for (let i = 0; i < n; i++) k.toArray(c, i * 3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; }
-const put = (x, y, z, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(sx, sy, sz));
-const ball = (c, x, y, z, sx, sy = sx, sz = sx, rx, ry, rz) => piece(new THREE.SphereGeometry(1, 16, 11), c, put(x, y, z, sx, sy, sz, rx, ry, rz));
-const box = (c, x, y, z, w, h, d, rx, ry, rz) => piece(new THREE.BoxGeometry(w, h, d), c, put(x, y, z, 1, 1, 1, rx, ry, rz));
-const tube = (c, x, y, z, r1, r2, h, rx, ry, rz) => piece(new THREE.CylinderGeometry(r2, r1, h, 16), c, put(x, y, z, 1, 1, 1, rx, ry, rz));
-const cone = (c, x, y, z, r, h, rx, ry, rz) => piece(new THREE.ConeGeometry(r, h, 14), c, put(x, y, z, 1, 1, 1, rx, ry, rz));
-const ring = (c, x, y, z, r, t, arc = 6.2832, rx, ry, rz) => piece(new THREE.TorusGeometry(r, t, 9, 22, arc), c, put(x, y, z, 1, 1, 1, rx, ry, rz));
+export const PAINT = lam({ vertexColors: true });
+export function piece(g, color, m) { g = g.index ? g.toNonIndexed() : g; if (m) g.applyMatrix4(m); const n = g.attributes.position.count, c = new Float32Array(n * 3), k = new THREE.Color(color); for (let i = 0; i < n; i++) k.toArray(c, i * 3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; }
+export const put = (x, y, z, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(sx, sy, sz));
+export const ball = (c, x, y, z, sx, sy = sx, sz = sx, rx, ry, rz) => piece(new THREE.SphereGeometry(1, 16, 11), c, put(x, y, z, sx, sy, sz, rx, ry, rz));
+export const box = (c, x, y, z, w, h, d, rx, ry, rz) => piece(new THREE.BoxGeometry(w, h, d), c, put(x, y, z, 1, 1, 1, rx, ry, rz));
+export const tube = (c, x, y, z, r1, r2, h, rx, ry, rz) => piece(new THREE.CylinderGeometry(r2, r1, h, 16), c, put(x, y, z, 1, 1, 1, rx, ry, rz));
+export const cone = (c, x, y, z, r, h, rx, ry, rz) => piece(new THREE.ConeGeometry(r, h, 14), c, put(x, y, z, 1, 1, 1, rx, ry, rz));
+export const ring = (c, x, y, z, r, t, arc = 6.2832, rx, ry, rz) => piece(new THREE.TorusGeometry(r, t, 9, 22, arc), c, put(x, y, z, 1, 1, 1, rx, ry, rz));
 const cup = (c, x, y, z, r, rx) => piece(new THREE.SphereGeometry(r, 18, 8, 0, 6.2832, Math.PI / 2, Math.PI / 2), c, put(x, y, z, 1, .8, 1, rx));
 export function merge(list) { const g = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'color']) { const all = new Float32Array(list.reduce((n, p) => n + p.attributes[a].array.length, 0)); let o = 0; for (const p of list) { all.set(p.attributes[a].array, o); o += p.attributes[a].array.length; } g.setAttribute(a, new THREE.BufferAttribute(all, 3)); } return g; }
 const grains = (c1, c2, y, r) => [...Array(26)].map((_, i) => { const a = i * 2.4, q = Math.sqrt(i / 26) * r; return ball(i % 3 ? c1 : c2, Math.cos(a) * q, y + (r - q) * .55, Math.sin(a) * q, .09, .045, .045, 0, a, 0); });
@@ -22,7 +22,7 @@ const grains = (c1, c2, y, r) => [...Array(26)].map((_, i) => { const a = i * 2.
 export const FOOD = {
   rice: () => [cup('#f7f1e6', 0, .08, 0, .6), ring('#2d7fb8', 0, .08, 0, .59, .035, 6.2832, 1.57), ball('#b5573a', 0, .06, 0, .54, .3, .54), ...grains('#c96d49', '#e09b77', .06, .5)],
   potato: () => [ball('#a5385a', -.1, 0, 0, .62, .32, .32, 0, 0, .35), tube('#ff9a3c', .42, .17, .06, .27, .27, .07, 0, 0, 1.95), tube('#a5385a', .39, .16, .06, .3, .3, .06, 0, 0, 1.95), ball('#8c2c4a', -.45, -.12, .2, .05)],
-  roti: () => [0, 1, 2].flatMap(i => [tube('#7a4a35', i * .05 - .05, i * .13 - .2, 0, .6 - i * .02, .58 - i * .02, .1, .35), ...[0, 1, 2, 3].map(q => ball('#4e2c20', Math.cos(q * 1.7 + i) * .32 + i * .05 - .05, i * .13 - .14 - Math.sin(q * 1.7 + i) * .1, Math.sin(q * 1.7 + i) * .3, .06, .02, .05, .35))]),
+  chickpeas: () => [cup('#3d8f8a', 0, .08, 0, .6), ring('#2a6b67', 0, .08, 0, .59, .04, 6.2832, 1.57), ball('#c99a4e', 0, .06, 0, .54, .2, .54), ...[...Array(24)].map((_, i) => { const a = i * 2.4, q = Math.sqrt(i / 24) * .46; return ball(i % 4 ? '#ecc676' : '#dcae58', Math.cos(a) * q, .2 + (.46 - q) * .4, Math.sin(a) * q, .105, .095, .1); }), ...[0, 1, 2].map(i => ball('#4bab42', Math.cos(i * 2.1) * .2, .4, Math.sin(i * 2.1) * .2, .09, .02, .05, 0, i))],
   avocado: () => [ball('#3f6b2a', 0, -.12, -.06, .5, .52, .3), ball('#3f6b2a', 0, .32, -.06, .3, .4, .24), ball('#dbe68a', 0, -.12, .06, .42, .44, .22), ball('#dbe68a', 0, .3, .05, .23, .33, .17), ball('#8a5327', 0, -.16, .24, .21)],
   cashew: () => [[-.32, .16, .3], [.3, .24, -.5], [0, -.28, .1]].flatMap(([x, y, r]) => [ring('#f0cf94', x, y, 0, .2, .115, 3.3, 0, 0, r), ball('#f0cf94', x + Math.cos(r) * .2, y + Math.sin(r) * .2, 0, .12), ball('#e2b974', x - Math.cos(r) * .2, y - Math.sin(r) * .2, 0, .13)]),
   egg: () => [ball('#fffaf0', -.28, .05, -.1, .34, .45, .34), ball('#fffaf0', .3, -.08, .05, .4, .42, .2), ball('#ffb21a', .3, -.12, .2, .2, .2, .1)],
@@ -59,18 +59,6 @@ export function thing(type, len = 0) {
 }
 
 // ---- people
-export function hero(who) {
-  const luna = who === 'luna', skin = '#a86a43', hair = '#231815', top = luna ? '#7b4fd0' : '#ffc21f', leg = luna ? '#ff7d3b' : '#2f78c9', shoe = '#e63950', g = new THREE.Group(), mk = (l, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(merge(l), PAINT); o.castShadow = true; o.position.set(x, y, z); return o; };
-  const body = mk([ball(top, 0, 0, 0, .3, .38, .23), ball(leg, 0, -.3, 0, .28, .17, .22), box('#1fa2ee', 0, .06, .24, .34, .42, .17), box('#fff', 0, .02, .335, .2, .13, .02), ...[-1, 1].map(s => box('#176fae', s * .15, .1, -.2, .07, .4, .04))], 0, 1.02);
-  const head = mk([ball(skin, 0, 0, 0, .4, .4, .37), ball(hair, 0, .09, .07, .43, .39, .39), ...(luna ? [ball(hair, 0, .22, .42, .16), ball(hair, 0, -.05, .52, .17, .3, .15), ring('#ff7d3b', 0, .16, .43, .17, .05)] : [-.25, -.05, .16, .3].map((x, i) => cone(hair, x, .47 - Math.abs(x) * .3, -.02, .13, .28, -.3, 0, -x * 1.6))), ...[-1, 1].flatMap(s => [ball(skin, s * .4, -.05, 0, .08), ball('#fff', s * .15, -.03, -.33, .085, .1, .05), ball('#1b1210', s * .15, -.03, -.37, .05, .065, .03)]), ball('#7d3b2a', 0, -.19, -.345, .09, .035, .03)], 0, 1.68);
-  const limb = (x, y, l) => { const o = new THREE.Group(); o.position.set(x, y, 0); o.add(mk(l)); g.add(o); return o; };
-  const arm = s => limb(s * .33, 1.22, [tube(top, 0, -.09, 0, .085, .1, .22), tube(skin, 0, -.28, 0, .06, .07, .24), ball(skin, 0, -.43, 0, .085)]), lg = s => limb(s * .15, .7, [tube(leg, 0, -.13, 0, .11, .13, .3), tube(skin, 0, -.36, 0, .075, .085, .24), ball(shoe, 0, -.57, -.05, .12, .09, .2)]);
-  const A = [arm(-1), arm(1)], Lg = [lg(-1), lg(1)]; g.add(body, head);
-  const bub = new THREE.Mesh(new THREE.SphereGeometry(1.25, 24, 16), flat({ color: '#8cf09a', transparent: true, opacity: .2, depthWrite: false })), rim = new THREE.Mesh(new THREE.TorusGeometry(1.25, .03, 6, 40), flat({ color: '#d5ffd9', transparent: true, opacity: .8 })); bub.position.y = rim.position.y = 1.1; g.add(bub, rim);
-  g.pose = (r, t) => { const air = r.y > .05, w = r.state === 'ready' ? 0 : r.v / 13, a = Math.sin(t * 13 * Math.max(.6, w)) * (w ? 1 : 0); Lg[0].rotation.x = air ? .7 : a; Lg[1].rotation.x = air ? -1 : -a; A[0].rotation.x = air ? -2.4 : -a * .9; A[1].rotation.x = air ? -2.4 : a * .9; A[0].rotation.z = -.2; A[1].rotation.z = .2;
-    body.position.y = 1.02 + Math.abs(a) * .06; head.position.y = 1.68 + Math.abs(a) * .07; g.rotation.z = (r.x - r.lane * 2.4) * .12; const tired = r.g.water <= 0 || (r.g.carb <= 0 && r.g.fat <= 0) || r.slump > 0; head.rotation.x = body.rotation.x = tired ? -.35 : -.08; g.visible = !(r.safe > 0 && r.falls && Math.sin(t * 30) > .3);
-    const s = r.state === 'ready' ? 0 : r.g.shield / 100; bub.visible = rim.visible = s > .02; bub.material.opacity = .05 + s * .22; rim.material.opacity = .15 + s * .75; }; return g;
-}
 // Sage Fiber: mushroom hat, long cloak, glowing staff. Faces +z.
 export function sage() {
   const g = new THREE.Group(), hatC = '#c98d55', cloak = '#5b3550', mk = l => { const o = new THREE.Mesh(merge(l), PAINT); o.castShadow = true; g.add(o); return o; };

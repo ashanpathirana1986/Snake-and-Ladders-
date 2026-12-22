@@ -2,11 +2,11 @@
 // Each lesson: bar = which bar it is about; foods = shown in the drawing; fix = what to put in the child's path afterwards.
 export const LESSONS = {
   start: { foods: ['rice', 'avocado', 'egg', 'mango', 'glass'] },
-  land0: { bar: 'carb', foods: ['rice', 'roti', 'potato'] }, land1: { bar: 'protein', foods: ['egg', 'fish', 'dhal'] }, land2: { bar: 'water', foods: ['glass', 'thambili', 'cashew', 'avocado'] },
+  land0: { bar: 'carb', foods: ['rice', 'chickpeas', 'potato'] }, land1: { bar: 'protein', foods: ['egg', 'fish', 'dhal'] }, land2: { bar: 'water', foods: ['glass', 'thambili', 'cashew', 'avocado'] },
   land3: { bar: 'shield', foods: ['mango', 'carrot', 'gotukola', 'milk'] }, land4: { foods: ['rice', 'avocado', 'egg', 'mango', 'glass'] },
-  fizz: { bar: 'carb', foods: ['rice', 'roti'], fix: 'carb' }, heavy: { bar: 'carb', foods: ['rice', 'avocado', 'potato', 'cashew'] }, jump: { bar: 'protein', foods: ['egg', 'fish', 'dhal'], fix: 'protein' },
-  reserve: { bar: 'fat', foods: ['rice', 'roti', 'potato'], fix: 'carb' }, tired: { bar: 'carb', foods: ['rice', 'roti', 'potato'], fix: 'carb' }, water: { bar: 'water', foods: ['glass', 'thambili'], fix: 'water' },
-  shield: { bar: 'shield', foods: ['mango', 'gotukola', 'milk'], fix: 'shield' }, won: { foods: ['mango', 'gotukola', 'dhal', 'roti'] }
+  fizz: { bar: 'carb', foods: ['rice', 'chickpeas'], fix: 'carb' }, heavy: { bar: 'carb', foods: ['rice', 'avocado', 'potato', 'cashew'] }, jump: { bar: 'protein', foods: ['egg', 'fish', 'dhal'], fix: 'protein' },
+  reserve: { bar: 'fat', foods: ['rice', 'chickpeas', 'potato'], fix: 'carb' }, tired: { bar: 'carb', foods: ['rice', 'chickpeas', 'potato'], fix: 'carb' }, water: { bar: 'water', foods: ['glass', 'thambili'], fix: 'water' },
+  shield: { bar: 'shield', foods: ['mango', 'gotukola', 'milk'], fix: 'shield' }, won: { foods: ['mango', 'gotukola', 'dhal', 'chickpeas'] }
 };
 export const REPEATS = ['fizz', 'heavy', 'jump', 'tired', 'water', 'shield'];   // the same mistake again gets a short reminder, id + '2'
 export const REST = 12;                                                        // seconds of play before the same reminder may return

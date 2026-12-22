@@ -1,7 +1,7 @@
 // Draws a run. Reads the rules' state, never changes it.
 import * as THREE from 'three';
 import { LANDS, LANE } from './rules.js';
-import { BEND, COLOR, DECOR, curved, flat, lam, food, FOOD, guardian, hero, malnuto, merge, sage, thing } from './models.js';
+import { BEND, COLOR, DECOR, curved, flat, lam, food, FOOD, guardian, malnuto, merge, sage, thing } from './models.js'; import { hero, pieceAlone } from './hero.js'; import { GEAR } from './rewards.js';
 // sky top, sky low, ground, ground patches, road, haze density
 const LOOK = [['#2f9df0', '#c9efff', '#a9cf4a', '#e6c944', '#dfb978'], ['#3b8fe6', '#ffe1cf', '#8ec25a', '#d5895a', '#dba57f'], ['#36a3e8', '#ffeab8', '#f0c878', '#e0a55a', '#d99a5c'], ['#2b8d9e', '#c8f0d2', '#58b07c', '#3a8f7a', '#b9b083'], ['#2c1259', '#f07ab8', '#5b3a86', '#7a4aa6', '#a987c4']].map(a => a.map(c => new THREE.Color(c)));
 const END = LANDS.map((l, i) => LANDS[i + 1]?.from ?? 3400);
@@ -14,7 +14,7 @@ export function makeScene(canvas) {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: skyU, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `varying vec3 d;uniform vec3 a,b;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}
       float puff(vec2 p){vec2 c=floor(p);float m=0.;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){vec2 q=c+vec2(i,j);if(h(q)>.5){vec2 o=q+.5+(vec2(h(q+3.),h(q+7.))-.5)*.5;for(int k=0;k<3;k++){vec2 w=p-o-vec2(float(k)*.24-.24,(k==1)?.07:0.);w.y*=1.7;m=max(m,1.-smoothstep(.13+.07*h(q+float(k)),.2+.07*h(q+float(k)),length(w)));}}}return m;}
-      void main(){vec3 v=normalize(d);vec3 c=mix(b,a,smoothstep(-.05,.55,v.y));if(v.y>.02){vec2 p=vec2(atan(v.x,-v.z)*3.2,v.y*7.);c=mix(c,mix(vec3(1.),b,.25),puff(p)*.85*smoothstep(.02,.12,v.y));}gl_FragColor=linearToOutputTexel(vec4(c,1.));}`.replace('linearToOutputTexel', '') })); sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
+      void main(){vec3 v=normalize(d);vec3 c=mix(b,a,smoothstep(-.05,.55,v.y));if(v.y>.02){vec2 p=vec2(atan(v.x,-v.z)*3.2,v.y*7.);c=mix(c,mix(vec3(1.),b,.25),puff(p)*.85*smoothstep(.02,.12,v.y)*(1.-smoothstep(2.5,2.95,abs(p.x/3.2))));}gl_FragColor=linearToOutputTexel(vec4(c,1.));}`.replace('linearToOutputTexel', '') })); sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
   // sky colours are given as they should look on screen
   const shown = c => c.clone().convertLinearToSRGB();
 
@@ -33,7 +33,7 @@ export function makeScene(canvas) {
   // guardians wait at the gates of their lands
   const guards = [0, 1, 2, 3].map(i => { const g = guardian(i); g.position.set(i % 2 ? 6.6 : -6.6, 0, -(LANDS[i].from + 24)); g.rotation.y = i % 2 ? -.35 : .35; g.scale.setScalar(1.15); scene.add(g); return g; });
   const gates = LANDS.slice(1).map((l, i) => { const g = new THREE.Group(), c = i === 3 ? '#4a1c78' : ['', COLOR.protein, COLOR.fat, COLOR.shield][i + 1], arch = new THREE.Mesh(new THREE.TorusGeometry(4.9, .38, 12, 36, Math.PI), lam({ color: c })), in2 = new THREE.Mesh(new THREE.TorusGeometry(4.35, .16, 8, 36, Math.PI), lam({ color: '#fff7e6' })); arch.castShadow = true; g.add(arch, in2); g.scale.set(1.35, 2.1, 1); g.position.z = -l.from; scene.add(g); return g; });
-  const bad = malnuto(); scene.add(bad); bad.visible = false; let kid = null, kidName = '';
+  const bad = malnuto(); scene.add(bad); bad.visible = false; let kid = null, kidKey = '', turn = 0, sageIn = 0;
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(.5, .9, 1, 14, 1, true), flat({ color: '#fffbe0', transparent: true, opacity: .85, side: THREE.DoubleSide })); scene.add(beam);
 
   const wise = sage(); wise.visible = false; scene.add(wise); let near01 = 0, side = 1;
@@ -42,17 +42,18 @@ export function makeScene(canvas) {
   const top = new THREE.Color(), lowC = new THREE.Color();
   return {
     size(w, h, d) { gl.setPixelRatio(d); gl.setSize(w, h, false); cam.aspect = w / h; portrait = h > w; },
-    who(n) { if (n === kidName) return; if (kid) scene.remove(kid); kid = hero(n); kidName = n; scene.add(kid); },
+    dress(look, gear) { const key = JSON.stringify([look, gear]); if (key === kidKey) return; if (kid) { scene.remove(kid); kid.free(); } kid = hero(look, gear); kidKey = key; scene.add(kid); },
+    turn(d) { turn = d === null ? 0 : turn + d; },
     reset() { for (const o of live.values()) scene.remove(o); live.clear(); },
     burst(r, color, n = 12) { for (let i = 0; i < n; i++) { const b = B[bn++ % BITS]; b.life = .6; b.p.set(r.x, r.y + 1.2, -r.s - 1); b.v.set((Math.random() - .5) * 8, Math.random() * 6 + 1, -r.v + (Math.random() - .5) * 6); bits.setColorAt((bn - 1) % BITS, new THREE.Color(color)); } bits.instanceColor.needsUpdate = true; },
     shake(v) { shake = v; }, beam() { beamT = .7; },
     // Small pictures of every food, for the lesson drawings
     icons() { const g2 = new THREE.WebGLRenderer({ antialias: true, alpha: true }), s2 = new THREE.Scene(), c2 = new THREE.PerspectiveCamera(30, 1, .1, 20), out = {}; g2.setSize(144, 144, false); c2.position.set(0, .5, 3.6); c2.lookAt(0, .02, 0); const l = new THREE.DirectionalLight('#fff', 2.4); l.position.set(-2, 4, 4); s2.add(l, new THREE.HemisphereLight('#fff', '#d8c8b0', 2.2)); const keep = BEND.value.clone(); BEND.value.set(0, 0);
-      for (const n in FOOD) { const f = food(n, 'carb').it; f.position.y = 0; f.scale.setScalar(1.05); f.rotation.y = .25; s2.add(f); g2.render(s2, c2); s2.remove(f); const c = document.createElement('canvas'); c.width = c.height = 144; c.getContext('2d').drawImage(g2.domElement, 0, 0); out[n] = c; } g2.dispose(); g2.forceContextLoss(); BEND.value.copy(keep); return out; },
-    draw(r, dt, time, { menu, calm, lesson, talk = 0 }) {
+      for (const n in FOOD) { const f = food(n, 'carb').it; f.position.y = 0; f.scale.setScalar(1.05); f.rotation.y = .25; s2.add(f); g2.render(s2, c2); s2.remove(f); const c = document.createElement('canvas'); c.width = c.height = 144; c.getContext('2d').drawImage(g2.domElement, 0, 0); out[n] = c; } c2.position.set(1.1, .9, -3.4); c2.lookAt(0, 0, 0); l.position.set(3, 4, -4); for (const n of GEAR) { const m = pieceAlone(n), back = ['cape', 'wings', 'flask'].includes(n); m.rotation.y = back ? Math.PI : 0; s2.add(m); g2.render(s2, c2); s2.remove(m); m.geometry.dispose(); const c = document.createElement('canvas'); c.width = c.height = 144; c.getContext('2d').drawImage(g2.domElement, 0, 0); out[n] = c; } g2.dispose(); g2.forceContextLoss(); BEND.value.copy(keep); return out; },
+    draw(r, dt, time, { menu, calm, lesson, talk = 0, gift, dress }) {
       const z = -r.s, L = Math.max(0, r.land); BEND.value.x = calm ? 0 : Math.sin(r.s / 95) * .0011;
-      kid.position.set(r.x, r.y, z); kid.pose(r, time); if (lesson && near01 === 0) side = r.lane > 0 ? -1 : 1; near01 = Math.max(0, Math.min(1, near01 + (lesson ? 1.7 : -2.6) * dt)); const le = near01 * near01 * (3 - 2 * near01);
-      kid.rotation.y = -side * 2.5 * le; wise.visible = near01 > 0; if (lesson) kid.visible = true; if (wise.visible) { const pop = Math.min(1, near01 * 1.25); wise.position.set(r.x + side * 2.1, Math.sin(pop * Math.PI) * 1.3, z - .7); wise.scale.setScalar(.05 + 1.02 * pop); wise.rotation.y = (1 - pop) * 7 - side * .25; wise.pose(time, talk); }
+      kid.position.set(r.x, r.y, z); kid.pose(r, time, gift); if (gift) kid.position.y = Math.abs(Math.sin(time * 6)) * .35; if (kid.trail && !menu && r.state === 'run' && dt > 0 && Math.random() < dt * 16) this.burst({ x: r.x, y: r.y - .9, s: r.s - 1.4, v: 0 }, Object.values(COLOR)[Math.random() * 5 | 0], 1); if (lesson && near01 === 0) side = r.lane > 0 ? -1 : 1; near01 = Math.max(0, Math.min(1, near01 + (lesson ? 1.7 : -2.6) * dt)); const le = near01 * near01 * (3 - 2 * near01);
+      kid.rotation.y = menu ? turn : -side * (gift ? 2.9 : 2.5) * le; sageIn = Math.max(0, Math.min(1, sageIn + (lesson && !gift ? 1.7 : -2.6) * dt)); wise.visible = sageIn > 0; if (lesson) kid.visible = true; if (wise.visible) { const pop = Math.min(1, sageIn * 1.25); wise.position.set(r.x + side * 2.1, Math.sin(pop * Math.PI) * 1.3, z - .7); wise.scale.setScalar(.05 + 1.02 * pop); wise.rotation.y = (1 - pop) * 7 - side * .25; wise.pose(time, talk); }
       const seen = new Set(); for (const t of r.things) { if (t.done && t.type === 'food') continue; if (t.s > r.s + 120) continue; seen.add(t.id); const o = live.get(t.id) || show(t); o.visible = near01 < .05 || t.s > r.s + 13;
         if (t.food) { o.it.rotation.y = Math.sin(time * 1.8 + t.id) * .55; o.it.position.y = 1.15 + Math.sin(time * 3 + t.id) * .08; } if (t.type === 'fizz') { o.it.position.y = Math.abs(Math.sin(time * 5 + t.id)) * .35; o.it.rotation.z = Math.sin(time * 5 + t.id) * .12; } if (o.germs) for (const [i, g] of o.germs.entries()) { g.position.y = g.home.y + Math.sin(time * 2.4 + i) * .35; g.position.x = g.home.x + Math.sin(time * 1.3 + i * 2) * .5; g.rotation.y = Math.sin(time + i) * .5; } }
       for (const [id, o] of live) if (!seen.has(id)) { scene.remove(o); live.delete(id); spare[o.key].push(o); }
@@ -64,9 +65,9 @@ export function makeScene(canvas) {
       // light and air of each land melt into the next
       blend += (L - blend) * Math.min(1, dt * 1.2); if (menu && Math.abs(blend - L) > 1) blend = L; const i = Math.min(3, Math.floor(blend)), f = blend - i; top.copy(LOOK[i][0]).lerp(LOOK[i + 1][0], f); lowC.copy(LOOK[i][1]).lerp(LOOK[i + 1][1], f); skyU.a.value.copy(shown(top)); skyU.b.value.copy(shown(lowC)); scene.fog.color.copy(lowC); hm[0].color.copy(LOOK[i][2]).lerp(LOOK[i + 1][2], f).lerp(lowC, .72); hm[1].color.copy(LOOK[i][2]).lerp(LOOK[i + 1][2], f).lerp(lowC, .5);
       cx += (r.x * .62 - cx) * Math.min(1, dt * 7); shake = Math.max(0, shake - dt * 2.2);
-      if (menu) { cam.fov = portrait ? 50 : 42; cam.position.set(r.x + 1.7, 1.9, z - 6.6); cam.lookAt(r.x + (portrait ? 0 : 1.6), portrait ? .25 : 1.1, z); }
+      if (menu) { cam.fov = portrait ? 50 : 42; const lx = r.x - (portrait ? 0 : 1.7); if (dress) cam.position.set(lx, 1.9, z - (portrait ? 7.4 : 6)); else cam.position.set(r.x + 1.7, 1.9, z - 6.6); cam.lookAt(lx, portrait ? (dress ? -.35 : .25) : 1.1, z); }
       else { cam.fov = (portrait ? 64 : 52) + (r.rush > 0 && !calm ? 8 : 0); cam.position.set(cx, (portrait ? 5 : 4.3) + r.y * .25, z + (portrait ? 7.6 : 6.6)); cam.lookAt(cx * .9, portrait ? 1.5 : 1.7, z - 9); if (shake && !calm) { cam.position.x += Math.sin(time * 70) * shake * .25; cam.position.y += Math.cos(time * 61) * shake * .2; } }
-      if (le > 0 && !menu) { const a = cam.position.clone(), q = cam.quaternion.clone(), f0 = cam.fov, mid = r.x + side * 1.05; if (portrait) { cam.position.set(mid, 3, z + 11.4); cam.lookAt(mid, -.95, z - 1); } else { cam.position.set(mid + 3.3, 2.5, z + 7.4); cam.lookAt(mid + 3.3, 1.1, z - 1); } cam.fov = 50; cam.position.lerpVectors(a, cam.position, le); cam.quaternion.copy(q.slerp(cam.quaternion, le)); cam.fov = f0 + (50 - f0) * le; }
+      if (le > 0 && !menu) { const a = cam.position.clone(), q = cam.quaternion.clone(), f0 = cam.fov, mid = r.x + side * (gift ? 0 : 1.05); if (portrait) { cam.position.set(mid, 3, z + 11.4); cam.lookAt(mid, -.95, z - 1); } else { cam.position.set(mid + 3.3, 2.5, z + 7.4); cam.lookAt(mid + 3.3, 1.1, z - 1); } cam.fov = 50; cam.position.lerpVectors(a, cam.position, le); cam.quaternion.copy(q.slerp(cam.quaternion, le)); cam.fov = f0 + (50 - f0) * le; }
       cam.updateProjectionMatrix(); sky.position.copy(cam.position); hills.position.set(cam.position.x * .8, 0, cam.position.z); hills.visible = !menu; const sz = Math.round((z - 8) / 2) * 2; sun.target.position.set(0, 0, sz); sun.position.set(-14, 26, sz + 14);
       if (!window.skipDraw) gl.render(scene, cam);
     }
