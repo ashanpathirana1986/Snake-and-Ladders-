@@ -1,5 +1,5 @@
 // The player's hero: body, clothes and armour. Every armour piece hangs on a body part, so it moves with it.
-import * as THREE from 'three';
+import * as THREE from './three.module.min.js';
 import { COLOR, PAINT, ball, box, cone, flat, merge, piece, put, ring, tube } from './models.js';
 const GOLD = '#ffd34d', gem = (c, x, y, z, s, sy = s * 1.3) => piece(new THREE.OctahedronGeometry(1), c, put(x, y, z, s, sy, s * .7)), star = (x, y, z, s, c = GOLD, ry = 0) => { const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + Math.PI / 2, q = i % 2 ? .45 : 1; sh[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } return piece(new THREE.ExtrudeGeometry(sh, { depth: .3, bevelEnabled: false }).translate(0, 0, -.15), c, put(x, y, z, s, s, s, 0, ry, 0)); };
 // on: which part it hangs on. make(s): its shapes; s is -1 or 1 for the left or right side.

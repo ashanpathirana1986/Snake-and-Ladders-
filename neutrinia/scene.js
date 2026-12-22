@@ -1,5 +1,5 @@
 // Draws a run. Reads the rules' state, never changes it.
-import * as THREE from 'three';
+import * as THREE from './three.module.min.js';
 import { LANDS, LANE } from './rules.js';
 import { BEND, COLOR, DECOR, curved, flat, lam, food, FOOD, guardian, malnuto, merge, sage, thing } from './models.js'; import { hero, pieceAlone } from './hero.js'; import { GEAR } from './rewards.js';
 // sky top, sky low, ground, ground patches, road, haze density

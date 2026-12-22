@@ -1,5 +1,5 @@
 // The things in Neutrinia, built from simple shapes. All stand-ins: swap any builder for the real artwork later.
-import * as THREE from 'three';
+import * as THREE from './three.module.min.js';
 export const COLOR = { carb: '#ffc21f', fat: '#ff7d3b', protein: '#e63950', shield: '#39b54a', water: '#1fa2ee' };
 export const BEND = { value: new THREE.Vector2(0, .0011) };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);

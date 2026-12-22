@@ -41,6 +41,7 @@ const en = {
   make: 'Make your hero', play: 'Run!', mine: 'My hero', begin: 'Start running', fresh: 'New player',
   // ---- who is playing. Asked after the first land, so that children play first.
   askText: 'Great running! What shall I call you? Make up a fun nickname, not your real name. And tell me how old you are, so I can save your hero.', nick: 'Nickname', nickHint: 'Like Tiger or Star', age: 'Age', saveMe: 'Save my hero', later: 'Not now', kept: 'Saved on this device only.',
+  iosHint: 'On iPhone: tap Share, then Add to Home Screen, before you play. Then your hero stays saved.',
   player: 'Player', playing: 'Playing as ', change: 'Change player', whoTitle: 'Who is playing?', back: 'Back', grown: 'For grown-ups',
   grownText: 'Everything is saved on this device only. Nothing is sent unless you share it.', share: 'Share results', copied: 'Copied. Paste it into a message or a sheet', noShare: 'Could not share. Try again', remove: 'Remove', sureRemove: 'Tap again', none: 'No runs yet',
   line: (runs, wins, best) => `${runs} ${runs === 1 ? 'run' : 'runs'}, ${wins} won, best balance ${best}%`, years: a => a ? `age ${a}` : 'age not given', mix: 'Surprise me', tabs: { body: 'Body', clothes: 'Clothes', gear: 'Armour' },

@@ -1,5 +1,7 @@
 // The little moving drawing in each lesson. draw(ctx, w, h, id, p, t): p runs 0 to 1 over the lesson, t is seconds.
 import { T } from './text.js'; import { LESSONS, base } from './lessons.js'; import { BARS } from './rules.js';
+if (!hasRoundRect()) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2)); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); };   // phones from before 2022
+function hasRoundRect() { return typeof CanvasRenderingContext2D === 'undefined' || !!CanvasRenderingContext2D.prototype.roundRect; }
 const INK = '#2a1440', C = { carb: '#ffc21f', fat: '#ff7d3b', protein: '#e63950', shield: '#39b54a', water: '#1fa2ee' }, TAU = Math.PI * 2;
 const ease = (p, a, b) => { const x = Math.min(1, Math.max(0, (p - a) / (b - a))); return x * x * (3 - 2 * x); }, mix = (a, b, u) => a + (b - a) * u;
 let c, pics = {}; export const setIcons = i => { pics = i; };
