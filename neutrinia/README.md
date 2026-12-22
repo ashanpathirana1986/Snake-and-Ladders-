@@ -1,0 +1,9 @@
+# Neutrinia Run
+
+A 3D running game that teaches children what food does in the body. Trial version.
+
+- Words: `text.js` (translate here), voice: `audio/en`, lengths in `voice.js`
+- Rules: `rules.js`, lessons: `lessons.js`, drawings: `board.js`, 3D: `models.js` and `scene.js`
+- Check the rules after any change: `node test.mjs`
+
+Uses three.js (MIT) and the Baloo 2 font (OFL).

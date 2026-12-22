@@ -1,0 +1,2 @@
+// Length in seconds of each recording in audio/en. Update this when a recording changes.
+export const SECONDS = {"start": 13.01, "land0": 13.01, "land1": 13.19, "land2": 14.29, "land3": 11.83, "land4": 12.96, "fizz": 16.77, "heavy": 15.57, "jump": 13.4, "reserve": 13.71, "tired": 14.42, "water": 13.06, "shield": 13.98, "won": 13.61, "fizz2": 5.98, "heavy2": 4.62, "jump2": 5.12, "tired2": 5.38, "water2": 4.34, "shield2": 5.46};
