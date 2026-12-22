@@ -38,7 +38,12 @@ const en = {
   },
   board: { slow: 'rice and sweet potato', fizz: 'sugary drink', time: 'time', store: 'store', energy: 'Energy', reserve: 'Reserve' },
   // ---- making a hero, and what can be won
-  make: 'Make your hero', play: 'Run!', mine: 'My hero', begin: 'Start running', fresh: 'New player', sure: 'Tap again to clear this hero', mix: 'Surprise me', tabs: { body: 'Body', clothes: 'Clothes', gear: 'Armour' },
+  make: 'Make your hero', play: 'Run!', mine: 'My hero', begin: 'Start running', fresh: 'New player',
+  // ---- who is playing. Asked after the first land, so that children play first.
+  askText: 'Great running! What shall I call you? Make up a fun nickname, not your real name. And tell me how old you are, so I can save your hero.', nick: 'Nickname', nickHint: 'Like Tiger or Star', age: 'Age', saveMe: 'Save my hero', later: 'Not now', kept: 'Saved on this device only.',
+  player: 'Player', playing: 'Playing as ', change: 'Change player', whoTitle: 'Who is playing?', back: 'Back', grown: 'For grown-ups',
+  grownText: 'Everything is saved on this device only. Nothing is sent unless you share it.', share: 'Share results', copied: 'Copied. Paste it into a message or a sheet', noShare: 'Could not share. Try again', remove: 'Remove', sureRemove: 'Tap again', none: 'No runs yet',
+  line: (runs, wins, best) => `${runs} ${runs === 1 ? 'run' : 'runs'}, ${wins} won, best balance ${best}%`, years: a => a ? `age ${a}` : 'age not given', mix: 'Surprise me', tabs: { body: 'Body', clothes: 'Clothes', gear: 'Armour' },
   part: { skin: 'Skin', hair: 'Hair', hairC: 'Hair colour', top: 'Top', leg: 'Shorts', shoe: 'Shoes', pack: 'Backpack' }, hair: { spiky: 'Spiky', short: 'Short', curly: 'Curly', tail: 'Ponytail', bob: 'Bob', buns: 'Buns', wavy: 'Long' },
   wear: 'Tap armour to put it on or take it off', locked: 'How to win it: ', gift: 'You won armour!', little: 'Little win!', done: (n, m) => ` (${n} of ${m} so far)`, count: (n, m) => `${n} of ${m} won`, newWins: 'You won',
   gear: {

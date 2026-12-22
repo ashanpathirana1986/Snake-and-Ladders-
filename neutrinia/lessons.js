@@ -12,7 +12,7 @@ export const REPEATS = ['fizz', 'heavy', 'jump', 'tired', 'water', 'shield'];   
 export const REST = 12;                                                        // seconds of play before the same reminder may return
 const LOW = { protein: 'jump', carb: 'reserve', tired: 'tired', water: 'water', shield: 'shield' };
 
-export const newTeacher = (knowsLands = false) => ({ seen: {}, at: {}, queue: [], knowsLands });
+export const newTeacher = (knowsLands = false) => ({ seen: {}, at: {}, count: {}, queue: [], knowsLands });
 export function hear(t, e, now, jumpEmpty) {
   let id = null;
   if (e.type === 'land') { if (t.knowsLands) return; if (e.land === 0) push(t, 'start', now); id = 'land' + e.land; }
@@ -21,6 +21,7 @@ export function hear(t, e, now, jumpEmpty) {
   if (id) push(t, id, now);
 }
 function push(t, id, now) {
+  if (REPEATS.includes(id) && !(t.at[id] > now - 3)) t.count[id] = (t.count[id] || 0) + 1;      // how often each mistake happened, for the results
   if (!t.seen[id]) { t.seen[id] = 1; t.at[id] = now; t.queue.push(id); return; }
   if (!REPEATS.includes(id) || now - t.at[id] < REST) return;
   t.at[id] = now; t.queue.push(id + '2');
