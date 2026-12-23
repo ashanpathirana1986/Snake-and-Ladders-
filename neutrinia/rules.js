@@ -2,6 +2,9 @@
 export const BARS = ['carb', 'fat', 'protein', 'shield', 'water'];
 export const FOODS = { carb: ['rice', 'potato', 'chickpeas'], fat: ['avocado', 'cashew'], protein: ['egg', 'fish', 'dhal'], shield: ['mango', 'gotukola', 'carrot', 'milk'], water: ['glass', 'thambili'] };
 export const LANE = 2.4, BOSS = 4;
+// Running speed for each age group: 5 to 7, 8 to 10, 11 to 15, above 15. Hunger, thirst, jumps and Malnuto all keep time with the runner,
+// so a slower run gives more time to think without making food any scarcer.
+export const PACES = [.62, .8, 1, 1.2];
 export const TUNE = {
   speed: 13, start: { carb: 60, fat: 42, protein: 45, shield: 40, water: 75 }, gain: { carb: 20, fat: 20, protein: 21, shield: 20, water: 26 },
   low: 30, high: { carb: 90, fat: 90, protein: 101, shield: 101, water: 101 },   // the green zone: only fuel can be "too much"
@@ -19,8 +22,8 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 function rand(r) { r.seed = r.seed + 0x6D2B79F5 | 0; let t = Math.imul(r.seed ^ r.seed >>> 15, 1 | r.seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
 function pick(r, w) { let n = rand(r) * Object.values(w).reduce((a, b) => a + b, 0); for (const k in w) if ((n -= w[k]) <= 0) return k; return Object.keys(w)[0]; }
 
-export function newRun(seed = 5) {
-  return { seed, state: 'ready', s: 0, lane: 0, x: 0, y: 0, vy: 0, v: 0, time: 0, land: -1, g: { ...TUNE.start }, hearts: TUNE.hearts, safe: 0, rush: 0, slump: 0, tired: 0, parched: 0, heat: 0, told: {},
+export function newRun(seed = 5, pace = 1) {
+  return { seed, pace, state: 'ready', s: 0, lane: 0, x: 0, y: 0, vy: 0, v: 0, time: 0, land: -1, g: { ...TUNE.start }, hearts: TUNE.hearts, safe: 0, rush: 0, slump: 0, tired: 0, parched: 0, heat: 0, told: {},
     things: [], next: 30, flip: 0, id: 0, events: [], boss: null, green: 0, used: { carb: 0, fat: 0, protein: 0, shield: 0, water: 0 }, falls: 0 };
 }
 export const inGreen = (r, k) => r.g[k] >= TUNE.low && r.g[k] <= TUNE.high[k];
@@ -79,24 +82,25 @@ export function act(r, move) {
 }
 
 export function step(r, dt) {
-  if (r.state !== 'run') return; const g = r.g, U = TUNE; r.time += dt; r.safe = Math.max(0, r.safe - dt);
+  if (r.state !== 'run') return; const g = r.g, U = TUNE, real = dt, quick = Math.max(.85, r.pace); r.time += real; dt *= r.pace; r.safe = Math.max(0, r.safe - dt);
   // ---- which land
   const L = LANDS.reduce((a, l, i) => r.s >= l.from ? i : a, 0);
   if (L !== r.land) { const first = r.land < 0; r.land = L; if (!first && r.hearts < U.hearts) { r.hearts++; say(r, 'heart'); } say(r, 'land', { land: L }); if (L === BOSS) r.boss = newBoss(0); }
   const land = LANDS[L];
   // ---- the body
-  const thirst = g.water <= 0 ? 1.6 : 1; let burn = U.burn * thirst * (r.rush > 0 ? 1.8 : 1) * dt; const dist = r.v * dt;
+  const thirst = g.water <= 0 ? 1.6 : 1; let burn = U.burn * thirst * (r.rush > 0 ? 1.8 : 1) * dt; const dist = r.v * real;
   if (g.carb > 0) { r.used.carb += dist; g.carb = Math.max(0, g.carb - burn); if (g.carb === 0) say(r, 'low', { bar: g.fat > 0 ? 'carb' : 'tired' }); }
   else if (g.fat > 0) { r.used.fat += dist; g.fat = Math.max(0, g.fat - burn); if (g.fat === 0) say(r, 'low', { bar: 'tired' }); }
+  if (g.carb > 0 && g.fat > U.high.fat) g.fat = Math.max(U.high.fat, g.fat - burn * .5);   // an overfull reserve is used up too, or it could never come back to green
   const wasWet = g.water > 0; g.water = Math.max(0, g.water - U.dry * (land.dry || 1) * (r.heat > 0 ? 4 : 1) * dt); if (wasWet && g.water === 0) say(r, 'low', { bar: 'water' });
   r.heat = Math.max(0, r.heat - dt); if (r.rush > 0 && (r.rush = Math.max(0, r.rush - dt)) === 0) say(r, 'slump'); if (r.rush === 0) r.slump = Math.max(0, r.slump - dt);
   const empty = g.carb <= 0 && g.fat <= 0;
   if ((r.tired = empty ? r.tired + dt : 0) > 5) { r.tired = 0; hurt(r, 'tired'); } if ((r.parched = g.water <= 0 ? r.parched + dt : 0) > 6) { r.parched = 0; hurt(r, 'water'); }
   const h = heavy(r); if (h && !r.wasHeavy) say(r, 'heavy'); r.wasHeavy = h;
   // ---- moving
-  const want = U.speed * (empty ? .6 : 1) * (g.water <= 0 ? .75 : 1) * (h ? .8 : 1) * (r.rush > 0 ? 1.4 : r.slump > 0 ? .65 : 1) * (r.safe > 1.2 ? .7 : 1);
-  r.v += clamp(want - r.v, -20 * dt, 12 * dt); const s0 = r.s; r.s += r.v * dt;
-  r.x += clamp(r.lane * LANE - r.x, -(h ? 8 : 13) * dt, (h ? 8 : 13) * dt);
+  const want = U.speed * r.pace * (empty ? .6 : 1) * (g.water <= 0 ? .75 : 1) * (h ? .8 : 1) * (r.rush > 0 ? 1.4 : r.slump > 0 ? .65 : 1) * (r.safe > 1.2 ? .7 : 1);
+  r.v += clamp(want - r.v, -20 * dt, 12 * dt); const s0 = r.s; r.s += r.v * real;
+  r.x += clamp(r.lane * LANE - r.x, -(h ? 8 : 13) * quick * real, (h ? 8 : 13) * quick * real);
   if (r.y > 0 || r.vy > 0) { r.vy -= U.gravity * dt; r.y += r.vy * dt; if (r.y <= 0) { r.y = 0; r.vy = 0; say(r, 'land_feet'); } }
   // ---- what we run into
   for (const t of r.things) {
@@ -125,7 +129,7 @@ export function step(r, dt) {
 
 // A sensible runner: plays behind the title and in the tests.
 export function bot(r, skill = 1) {
-  const near = r.things.filter(t => !t.done && t.s > r.s + .5 && t.s < r.s + 15), out = [];
+  const near = r.things.filter(t => !t.done && t.s > r.s + (t.type === 'food' ? .5 : -.6) && t.s < r.s + 15), out = [];
   const jumpAt = near.find(t => (t.type === 'log' || t.type === 'river') && t.s - r.s < (t.type === 'river' ? 2.6 : 4.2)); if (jumpAt && r.y <= .02) out.push('jump');
   const first = near.filter(t => t.lane !== null).sort((a, b) => a.s - b.s)[0]; if (!first || skill < .5) return out;
   const row = near.filter(t => t.lane !== null && Math.abs(t.s - first.s) < 1); let best = -1e9, go = r.lane;

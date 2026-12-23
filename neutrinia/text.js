@@ -38,6 +38,8 @@ const en = {
   },
   board: { slow: 'rice and sweet potato', fizz: 'sugary drink', time: 'time', store: 'store', energy: 'Energy', reserve: 'Reserve' },
   // ---- making a hero, and what can be won
+  // ---- age groups and their speeds, slowest first
+  groups: ['5 to 7', '8 to 10', '11 to 15', 'Above 15'], paces: ['Gentle', 'Steady', 'Fast', 'Super fast'], howOld: 'How old are you?', howOldSay: 'Before we run, how old are you? Tap your age, and I will find the best speed for you.', pickPace: 'Pick your speed', pickPaceSay: 'You can change it any time.', pace: 'Speed: ', changeAge: 'Change age group',
   make: 'Make your hero', play: 'Run!', mine: 'My hero', begin: 'Start running', fresh: 'New player',
   // ---- who is playing. Asked after the first land, so that children play first.
   askText: 'Great running! What shall I call you? Make up a fun nickname, not your real name. And tell me how old you are, so I can save your hero.', nick: 'Nickname', nickHint: 'Like Tiger or Star', age: 'Age', saveMe: 'Save my hero', later: 'Not now', kept: 'Saved on this device only.',

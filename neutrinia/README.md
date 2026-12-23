@@ -3,6 +3,7 @@
 A 3D running game that teaches children what food does in the body. Trial version.
 
 - Words: `text.js` (translate here), voice: `audio/en`, lengths in `voice.js`
+- Speeds for the four age groups: `PACES` in `rules.js`; who may pick which: `slowest` in `profiles.js`
 - Rules: `rules.js`, lessons: `lessons.js`, drawings: `board.js`, 3D: `models.js` and `scene.js`, materials and textures: `paint.js`
 - Players and results: `profiles.js` (kept on the device; nothing is sent)
 - Little wins: `rewards.js` (what earns what), `hero.js` (the hero and armour)
