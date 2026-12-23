@@ -38,6 +38,9 @@ const en = {
   },
   board: { slow: 'rice and sweet potato', fizz: 'sugary drink', time: 'time', store: 'store', energy: 'Energy', reserve: 'Reserve' },
   // ---- making a hero, and what can be won
+  // ---- stop and think (for players up to 10)
+  think: 'Think', thinkTitle: 'Stop and think', thinkAsk: 'What does your body need now?', you: 'You are here', stay: 'Stay in my lane', firstJump: { log: 'First, jump the log!', river: 'First, jump the river!', fog: 'First, germ fog! Is your Shield full?' },
+  state: { low: 'low', good: 'good', full: 'full' }, lane: { rock: ['Rock', 'It will hurt'], fizz: ['Sugary drink', 'A quick rush, then tired'], clear: ['Clear road', 'Nothing here'] },
   // ---- age groups and their speeds, slowest first
   groups: ['5 to 7', '8 to 10', '11 to 15', 'Above 15'], paces: ['Gentle', 'Steady', 'Fast', 'Super fast'], howOld: 'How old are you?', howOldSay: 'Before we run, how old are you? Tap your age, and I will find the best speed for you.', pickPace: 'Pick your speed', pickPaceSay: 'You can change it any time.', pace: 'Speed: ', changeAge: 'Change age group',
   make: 'Make your hero', play: 'Run!', mine: 'My hero', begin: 'Start running', fresh: 'New player',

@@ -70,6 +70,15 @@ export function help(r, kind) {
   r.things = r.things.filter(t => t.s + (t.len || 0) < r.s - 3 || t.s > r.s + 27); r.safe = Math.max(r.safe, 1); if (r.boss) r.boss.wait = Math.max(r.boss.wait, 2.5);
   if (kind) for (const [i, at] of [13, 21].entries()) add(r, 'food', r.s + at, r.lane, { kind, food: FOODS[kind][i % FOODS[kind].length] });
 }
+// Stop and think: what is in each lane next, what it would do to its bar, and anything to jump first. It states facts and never says which to pick.
+export const THINK = 5;                                         // metres: closer than this is too late to choose
+export function ahead(r) {
+  const next = r.things.filter(t => !t.done && t.lane !== null && t.s > r.s + THINK).sort((a, b) => a.s - b.s), s = next[0]?.s ?? null, row = next.filter(t => t.s < s + 1);
+  const wide = s === null ? null : r.things.find(t => !t.done && t.lane === null && t.s + (t.len || 0) > r.s && t.s < s);
+  return { s, first: wide?.type || null, lanes: [-1, 0, 1].map(l => { const t = row.find(x => x.lane === l); if (!t) return { type: 'clear' }; if (t.type !== 'food') return { type: t.type }; const now = r.g[t.kind];
+    return { type: 'food', food: t.food, kind: t.kind, now, then: Math.min(100, now + TUNE.gain[t.kind]), state: now < TUNE.low ? 'low' : now + TUNE.gain[t.kind] > TUNE.high[t.kind] && TUNE.high[t.kind] < 100 || now > 90 ? 'full' : 'good' }; }) };
+}
+export function choose(r, lane) { if (lane !== undefined) r.lane = clamp(lane, -1, 1); r.safe = Math.max(r.safe, .5); }   // a moment's grace to get moving again
 const newBoss = pieces => ({ pieces, charge: 0, wait: 6, turn: 0, hurt: 0 });
 
 export function act(r, move) {
